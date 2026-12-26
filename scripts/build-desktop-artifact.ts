@@ -3314,6 +3314,11 @@ export const packWindowsServerAsar = Effect.fn("packWindowsServerAsar")(function
 }) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  if (yield* fs.exists(input.asarPath)) {
+    const backupPath = `${input.asarPath}.backup-${new Date().toISOString().replaceAll(":", "-")}`;
+    yield* fs.copyFile(input.asarPath, backupPath);
+    yield* Effect.log(`[desktop-artifact] Backed up existing server.asar to ${backupPath}.`);
+  }
   // Unpack/sign only Windows PE addons; packages also carry foreign prebuilds that Authenticode cannot sign.
   const unpackGlobs: string[] = [...WINDOWS_SERVER_ASAR_UNPACK_GLOBS];
   for (const entry of yield* fs.readDirectory(input.sourceDir, { recursive: true })) {
@@ -3423,6 +3428,38 @@ export const stageWindowsServerSidecar = Effect.fn("stageWindowsServerSidecar")(
       shell: installCommand.shell,
     }),
     { label: "vp install --prod (server sidecar)", verbose: input.verbose },
+  );
+
+  const migrationSourceDir = path.join(input.repoRoot, "apps/server/src/persistence/Migrations");
+  const sourceMigrations = (yield* fs.readDirectory(migrationSourceDir))
+    .map((entry) => /^(\d+)_.+\.ts$/u.exec(entry))
+    .filter((match): match is RegExpExecArray => match !== null && !match[0].endsWith(".test.ts"));
+  if (sourceMigrations.length === 0) {
+    return yield* new WindowsServerSidecarPackError({
+      asarPath: input.asarPath,
+      cause: new Error(`no source database migrations found at ${migrationSourceDir}`),
+    });
+  }
+  const serverDistFiles = (yield* fs.readDirectory(input.serverDistDir)).filter((entry) =>
+    entry.endsWith(".mjs"),
+  );
+  let serverDistSource = "";
+  for (const entry of serverDistFiles) {
+    serverDistSource += yield* fs.readFileString(path.join(input.serverDistDir, entry));
+  }
+  const missingMigrations = sourceMigrations
+    .map((match) => match[0])
+    .filter((file) => !serverDistSource.includes(`src/persistence/Migrations/${file}`));
+  if (missingMigrations.length > 0) {
+    return yield* new WindowsServerSidecarPackError({
+      asarPath: input.asarPath,
+      cause: new Error(
+        `server build is stale and missing database migrations (rebuild before packing): ${missingMigrations.join(", ")}`,
+      ),
+    });
+  }
+  yield* Effect.log(
+    `[desktop-artifact] Verified ${String(sourceMigrations.length)} database migrations in server build.`,
   );
 
   yield* Effect.log("[desktop-artifact] Packing server.asar...");

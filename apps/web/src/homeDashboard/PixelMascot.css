@@ -27,6 +27,13 @@
   cursor: pointer;
 }
 
+[data-pixel-mascot="true"][data-pixel-mascot-compact="true"] {
+  width: 36px;
+  height: 32px;
+  margin-inline: -3px;
+  zoom: 0.85;
+}
+
 [data-pixel-mascot-part="sprite"] {
   position: absolute;
   left: 11px;

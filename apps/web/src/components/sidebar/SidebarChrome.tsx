@@ -54,6 +54,8 @@ import {
   useSidebarFooterTooltipSide,
 } from "~/adaptiveSidebar/adaptiveSidebar";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { PixelMascot } from "../../homeDashboard/PixelMascot";
+import "../../homeDashboard/PixelMascot.css";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -208,6 +210,7 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
       <span data-maloy-pixel-logo="true" aria-hidden="true" />
+      <PixelMascot compact />
       <span
         className={cn(
           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
