@@ -3,7 +3,7 @@ import { useGT } from "gt-react";
 
 type MascotState = "walk" | "dance" | "sleep";
 
-export function PixelMascot() {
+export function PixelMascot({ compact = false }: { compact?: boolean }) {
   const gt = useGT();
   const [state, setState] = useState<MascotState>("walk");
 
@@ -23,6 +23,7 @@ export function PixelMascot() {
     <button
       type="button"
       data-pixel-mascot="true"
+      data-pixel-mascot-compact={compact ? "true" : undefined}
       data-mascot-state={state}
       aria-label={gt("Pixel mascot: {state}. Click to dance.", { state })}
       onClick={() => setState(state === "dance" ? "walk" : "dance")}
